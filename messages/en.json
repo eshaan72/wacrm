@@ -331,7 +331,9 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account."
+      "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
+      "manualModeNotice": "WhatsApp is in Manual mode. Messages are handled in the WhatsApp Business app, not sent from this CRM.",
+      "openWhatsApp": "Open WhatsApp"
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
