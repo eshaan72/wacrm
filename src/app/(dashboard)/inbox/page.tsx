@@ -63,6 +63,7 @@ function InboxPageInner() {
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
     null
   );
+  const [manualMode, setManualMode] = useState(false);
   /**
    * Bumped whenever we want children (ConversationList, MessageThread)
    * to refetch from the DB — used as a safety net against missed
@@ -226,6 +227,18 @@ function InboxPageInner() {
       const accountId = profile?.account_id as string | undefined;
       if (!accountId) {
         setWhatsappConnected(false);
+        return;
+      }
+
+      const { data: channelSettings, error: channelSettingsError } = await supabase
+        .from("whatsapp_channel_settings")
+        .select("mode")
+        .eq("account_id", accountId)
+        .maybeSingle();
+
+      if (!channelSettingsError && channelSettings?.mode === "manual") {
+        setManualMode(true);
+        setWhatsappConnected(true);
         return;
       }
 
@@ -639,6 +652,7 @@ function InboxPageInner() {
           <MessageThread
             conversation={activeConversation}
             contact={activeContact}
+            manualMode={manualMode}
             messages={messages}
             onMessagesLoaded={handleMessagesLoaded}
             onOlderMessagesLoaded={handleOlderMessagesLoaded}
