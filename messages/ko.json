@@ -331,7 +331,9 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요."
+      "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요.",
+      "manualModeNotice": "WhatsApp가 수동 모드입니다. 메시지는 이 CRM에서 전송되지 않고 WhatsApp Business 앱에서 관리됩니다.",
+      "openWhatsApp": "WhatsApp 열기"
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
