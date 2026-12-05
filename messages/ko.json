@@ -124,6 +124,7 @@
         "contextWaiting": "고객 {count}명이 답장을 기다리고 있으며, 가장 오래 기다린 고객은 {wait}째입니다.",
         "contextClear": "지금 답장을 기다리는 고객이 없습니다.",
         "contextSetup": "설정을 마치면 여기에서 WhatsApp 메시지를 받을 수 있습니다.",
+        "contextManual": "연락처를 관리하고 WhatsApp에서 고객과 직접 대화를 시작하세요.",
         "rangeLabel": "기간",
         "range": {
           "1": "오늘",
