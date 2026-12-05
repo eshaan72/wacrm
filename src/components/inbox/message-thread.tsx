@@ -19,6 +19,7 @@ import type {
 } from "@/types";
 import {
   MessageSquare,
+  ExternalLink,
   ChevronDown,
   UserPlus,
   Check,
@@ -67,6 +68,7 @@ import {
   withBusinessReaction,
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
+import { isValidE164, sanitizePhoneForMeta } from "@/lib/whatsapp/phone-utils";
 import { Button } from "@/components/ui/button";
 import {
   confirmedSendUpdate,
@@ -84,6 +86,7 @@ interface ReplyDraft {
 
 interface MessageThreadProps {
   conversation: Conversation | null;
+  manualMode?: boolean;
   contact: Contact | null;
   messages: Message[];
   onMessagesLoaded: (messages: Message[], conversationId: string) => void;
@@ -173,6 +176,7 @@ const DOODLE_BG_CLASSES =
 
 export function MessageThread({
   conversation,
+  manualMode = false,
   contact,
   messages,
   onMessagesLoaded,
@@ -188,6 +192,7 @@ export function MessageThread({
   onToggleContactPanel,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
+  const tPage = useTranslations("Inbox.page");
   const locale = useLocale();
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
@@ -1296,17 +1301,37 @@ export function MessageThread({
         }}
       />
 
-      {/* Composer */}
-      <MessageComposer
-        conversationId={conversation.id}
-        sessionExpired={sessionInfo.expired}
-        onSend={handleSend}
-        onSendMedia={handleSendMedia}
-        onSendInteractive={handleSendInteractive}
-        onOpenTemplates={handleOpenTemplates}
-        replyTo={replyTo}
-        onClearReply={() => setReplyTo(null)}
-      />
+      {/* Manual mode uses the WhatsApp Business app; API sending is unavailable. */}
+      {manualMode ? (
+        <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">{tPage("manualModeNotice")}</p>
+          {(() => {
+            const phone = sanitizePhoneForMeta(contact.phone ?? "");
+            return isValidE164(phone) ? (
+              <a
+                href={`https://wa.me/${phone}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                {tPage("openWhatsApp")}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : null;
+          })()}
+        </div>
+      ) : (
+        <MessageComposer
+          conversationId={conversation.id}
+          sessionExpired={sessionInfo.expired}
+          onSend={handleSend}
+          onSendMedia={handleSendMedia}
+          onSendInteractive={handleSendInteractive}
+          onOpenTemplates={handleOpenTemplates}
+          replyTo={replyTo}
+          onClearReply={() => setReplyTo(null)}
+        />
+      )}
 
       <TemplatePicker
         open={templateModalOpen}
