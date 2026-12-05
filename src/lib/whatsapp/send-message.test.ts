@@ -145,7 +145,7 @@ describe('sendMessageToConversation — param validation (pre-DB)', () => {
         contentText: 'a'.repeat(2000),
       })
     ).rejects.toThrow('reached DB');
-    expect(spy).toHaveBeenCalledWith('conversations');
+    expect(spy).toHaveBeenCalledWith('whatsapp_channel_settings');
   });
 });
 
@@ -212,7 +212,8 @@ interface CapturedWrites {
 function sendPathDb(
   templateRows: unknown[],
   captured: CapturedWrites,
-  contact: Record<string, unknown> = { id: 'ct-1', phone: '+15551234567' }
+  contact: Record<string, unknown> = { id: 'ct-1', phone: '+15551234567' },
+  channelMode: 'manual' | 'api' | null = 'api'
 ): SupabaseClient {
   const conversation = {
     id: 'cv-1',
@@ -237,7 +238,15 @@ function sendPathDb(
           if (table === 'conversations') captured.conversation = row;
           return builder;
         },
-        maybeSingle: async () => ({ data: null, error: null }),
+        maybeSingle: async () => {
+  if (table === 'whatsapp_channel_settings') {
+    return {
+      data: channelMode ? { mode: channelMode } : null,
+      error: null,
+    };
+  }
+  return { data: null, error: null };
+},
         single: async () => {
           if (table === 'conversations') {
             return { data: conversation, error: null };
@@ -528,5 +537,50 @@ describe('sendMessageToConversation — statuses that beat the insert', () => {
       'acct-1',
       'wamid.text'
     );
+  });
+});
+describe('sendMessageToConversation — channel mode protection', () => {
+  it('blocks API sending in Manual Mode with HTTP 409', async () => {
+    const { sendTextMessage } = await import('@/lib/whatsapp/meta-api');
+    vi.mocked(sendTextMessage).mockClear();
+
+    await expect(
+      sendMessageToConversation(
+        sendPathDb([], {}, undefined, 'manual'),
+        'acct-1',
+        {
+          conversationId: 'cv-1',
+          messageType: 'text',
+          contentText: 'Should not send',
+        }
+      )
+    ).rejects.toMatchObject({
+      code: 'whatsapp_manual_mode',
+      status: 409,
+    });
+
+    expect(sendTextMessage).not.toHaveBeenCalled();
+  });
+
+  it('fails closed with HTTP 503 when channel settings are missing', async () => {
+    const { sendTextMessage } = await import('@/lib/whatsapp/meta-api');
+    vi.mocked(sendTextMessage).mockClear();
+
+    await expect(
+      sendMessageToConversation(
+        sendPathDb([], {}, undefined, null),
+        'acct-1',
+        {
+          conversationId: 'cv-1',
+          messageType: 'text',
+          contentText: 'Should not send',
+        }
+      )
+    ).rejects.toMatchObject({
+      code: 'whatsapp_mode_unavailable',
+      status: 503,
+    });
+
+    expect(sendTextMessage).not.toHaveBeenCalled();
   });
 });

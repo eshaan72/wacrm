@@ -38,6 +38,8 @@ function makeSupabaseMock() {
 
     const selectResult = () => {
       switch (table) {
+        case 'whatsapp_channel_settings':
+  return { data: { mode: 'api' }, error: null }
         case 'profiles':
           return {
             data: { account_id: 'acct-1', account_role: callerRole },

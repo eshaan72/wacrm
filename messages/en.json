@@ -124,6 +124,7 @@
         "contextWaiting": "{count, plural, =1 {1 customer is waiting for a reply,} other {# customers are waiting for a reply,}} the oldest for {wait}.",
         "contextClear": "Nobody is waiting for a reply right now.",
         "contextSetup": "Finish setup to start receiving WhatsApp messages here.",
+        "contextManual": "Manage your contacts and start customer conversations directly on WhatsApp.",
         "rangeLabel": "Date range",
         "range": {
           "1": "Today",

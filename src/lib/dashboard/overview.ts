@@ -1,3 +1,4 @@
+
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const OVERVIEW_RANGES = [1, 7, 30, 90] as const
@@ -160,7 +161,9 @@ export function isOverviewRange(value: number): value is OverviewRange {
   return (OVERVIEW_RANGES as readonly number[]).includes(value)
 }
 
-export function parseOverviewRange(raw: string | null | undefined): OverviewRange {
+export function parseOverviewRange(
+  raw: string | null | undefined,
+): OverviewRange {
   const n = Number(raw)
   return isOverviewRange(n) ? n : DEFAULT_OVERVIEW_RANGE
 }
@@ -178,8 +181,13 @@ export async function loadOverview(
   days: OverviewRange,
   timeZone: string,
 ): Promise<DashboardOverview> {
-  const { data, error } = await db.rpc('dashboard_overview', { p_days: days, p_tz: timeZone })
+  const { data, error } = await db.rpc('dashboard_overview', {
+    p_days: days,
+    p_tz: timeZone,
+  })
+
   if (error) throw error
+
   return data as DashboardOverview
 }
 
@@ -197,12 +205,26 @@ export function compare(
   previous: number | null,
   lowerIsBetter = false,
 ): Change {
-  if (current == null || previous == null) return { percent: null, trend: 'flat', tone: 'neutral' }
-  if (current === previous) return { percent: 0, trend: 'flat', tone: 'neutral' }
+  if (current == null || previous == null) {
+    return { percent: null, trend: 'flat', tone: 'neutral' }
+  }
+
+  if (current === previous) {
+    return { percent: 0, trend: 'flat', tone: 'neutral' }
+  }
+
   const trend: Trend = current > previous ? 'up' : 'down'
   const improved = lowerIsBetter ? current < previous : current > previous
-  const percent = previous === 0 ? null : Math.round(((current - previous) / previous) * 100)
-  return { percent, trend, tone: improved ? 'good' : 'bad' }
+  const percent =
+    previous === 0
+      ? null
+      : Math.round(((current - previous) / previous) * 100)
+
+  return {
+    percent,
+    trend,
+    tone: improved ? 'good' : 'bad',
+  }
 }
 
 export function ratio(part: number, whole: number): number | null {
@@ -221,22 +243,47 @@ export interface DurationParts {
 }
 
 export function splitDuration(minutes: number): DurationParts {
-  if (minutes < 1) return { unit: 'seconds', value: Math.round(minutes * 60), remainder: 0 }
+  if (minutes < 1) {
+    return {
+      unit: 'seconds',
+      value: Math.round(minutes * 60),
+      remainder: 0,
+    }
+  }
+
   if (minutes < 60) {
-    const value = minutes < 10 ? Math.round(minutes * 10) / 10 : Math.round(minutes)
+    const value = minutes < 10
+      ? Math.round(minutes * 10) / 10
+      : Math.round(minutes)
+
     return { unit: 'minutes', value, remainder: 0 }
   }
+
   if (minutes < 1440) {
     const total = Math.round(minutes)
-    return { unit: 'hours', value: Math.floor(total / 60), remainder: total % 60 }
+
+    return {
+      unit: 'hours',
+      value: Math.floor(total / 60),
+      remainder: total % 60,
+    }
   }
+
   const hours = Math.round(minutes / 60)
-  return { unit: 'days', value: Math.floor(hours / 24), remainder: hours % 24 }
+
+  return {
+    unit: 'days',
+    value: Math.floor(hours / 24),
+    remainder: hours % 24,
+  }
 }
 
 export type WaitTone = 'critical' | 'warning' | 'normal'
 
-export function waitTone(waitedMinutes: number, targetMinutes: number): WaitTone {
+export function waitTone(
+  waitedMinutes: number,
+  targetMinutes: number,
+): WaitTone {
   if (waitedMinutes >= targetMinutes * 3) return 'critical'
   if (waitedMinutes >= targetMinutes) return 'warning'
   return 'normal'
@@ -249,11 +296,17 @@ export function seriesValues(
   return series.map((p) => p[key])
 }
 
-export function busiestBucket(series: SeriesPoint[]): SeriesPoint | null {
+export function busiestBucket(
+  series: SeriesPoint[],
+): SeriesPoint | null {
   let best: SeriesPoint | null = null
+
   for (const p of series) {
-    if (p.incoming > 0 && (!best || p.incoming > best.incoming)) best = p
+    if (p.incoming > 0 && (!best || p.incoming > best.incoming)) {
+      best = p
+    }
   }
+
   return best
 }
 
@@ -270,8 +323,11 @@ export function bucketDate(t: string): Date {
   const [date, time = '00:00'] = t.split('T')
   const [y, m, d] = date.split('-').map(Number)
   const [hh, mm] = time.split(':').map(Number)
+
   return new Date(y, m - 1, d, hh, mm)
 }
+
+export type WhatsAppChannelMode = 'manual' | 'api'
 
 export interface SetupStep {
   id: 'whatsapp' | 'contacts' | 'template' | 'teammate'
@@ -279,15 +335,56 @@ export interface SetupStep {
   href: string
 }
 
-export function setupSteps(setup: OverviewSetup): SetupStep[] {
+export function setupSteps(
+  setup: OverviewSetup,
+  mode: WhatsAppChannelMode = 'api',
+): SetupStep[] {
+  if (mode === 'manual') {
+    return [
+      {
+        id: 'contacts',
+        done: setup.hasContacts,
+        href: '/contacts',
+      },
+      {
+        id: 'teammate',
+        done: setup.memberCount > 1,
+        href: '/settings?tab=members',
+      },
+    ]
+  }
+
   return [
-    { id: 'whatsapp', done: setup.whatsappConnected, href: '/settings?tab=whatsapp' },
-    { id: 'contacts', done: setup.hasContacts, href: '/contacts' },
-    { id: 'template', done: setup.hasApprovedTemplate, href: '/settings?tab=templates' },
-    { id: 'teammate', done: setup.memberCount > 1, href: '/settings?tab=members' },
+    {
+      id: 'whatsapp',
+      done: setup.whatsappConnected,
+      href: '/settings?tab=whatsapp',
+    },
+    {
+      id: 'contacts',
+      done: setup.hasContacts,
+      href: '/contacts',
+    },
+    {
+      id: 'template',
+      done: setup.hasApprovedTemplate,
+      href: '/settings?tab=templates',
+    },
+    {
+      id: 'teammate',
+      done: setup.memberCount > 1,
+      href: '/settings?tab=members',
+    },
   ]
 }
 
-export function needsSetup(setup: OverviewSetup): boolean {
+export function needsSetup(
+  setup: OverviewSetup,
+  mode: WhatsAppChannelMode = 'api',
+): boolean {
+  if (mode === 'manual') {
+    return !setup.hasContacts
+  }
+
   return !setup.hasConversations
 }

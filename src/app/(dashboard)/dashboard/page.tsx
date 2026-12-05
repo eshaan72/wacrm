@@ -1,3 +1,4 @@
+
 'use client'
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -17,6 +18,7 @@ import {
   parseOverviewRange,
   type DashboardOverview,
   type OverviewRange,
+  type WhatsAppChannelMode,
 } from '@/lib/dashboard/overview'
 import { derivePresence } from '@/lib/presence'
 
@@ -47,18 +49,64 @@ function DashboardPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const range = parseOverviewRange(searchParams.get('range'))
-  const { defaultCurrency, profile } = useAuth()
+  const { defaultCurrency, profile, accountId } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
   const [failed, setFailed] = useState(false)
   const [activity, setActivity] = useState<ActivityItem[] | null>(null)
   const [activityLoading, setActivityLoading] = useState(true)
   const [now, setNow] = useState(() => Date.now())
+
+  const [channelMode, setChannelMode] =
+    useState<WhatsAppChannelMode>('api')
+  const [channelModeLoaded, setChannelModeLoaded] = useState(false)
+
   const requestRef = useRef(0)
   const debounceRef = useRef<number | null>(null)
 
+  // Load the saved WhatsApp mode before rendering API or Manual dashboard content.
+  useEffect(() => {
+    if (!accountId) return
+
+    let cancelled = false
+
+    async function loadChannelMode() {
+      setChannelModeLoaded(false)
+
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from('whatsapp_channel_settings')
+        .select('mode')
+        .eq('account_id', accountId)
+        .maybeSingle()
+
+      if (cancelled) return
+
+      if (error) {
+        console.error(
+          '[dashboard] WhatsApp channel mode failed to load:',
+          error,
+        )
+        setChannelMode('api')
+        setChannelModeLoaded(true)
+        return
+      }
+
+      // No saved row uses Manual mode, matching the settings default.
+      setChannelMode(data?.mode === 'api' ? 'api' : 'manual')
+      setChannelModeLoaded(true)
+    }
+
+    loadChannelMode()
+
+    return () => {
+      cancelled = true
+    }
+  }, [accountId])
+
   const refresh = useCallback((days: OverviewRange) => {
     const request = ++requestRef.current
+
     loadOverview(createClient(), days, browserTimeZone())
       .then((data) => {
         if (request !== requestRef.current) return
@@ -87,21 +135,33 @@ function DashboardPageInner() {
   useEffect(() => {
     const tick = window.setInterval(() => {
       setNow(Date.now())
-      if (document.visibilityState === 'visible') refresh(range)
+
+      if (document.visibilityState === 'visible') {
+        refresh(range)
+      }
     }, POLL_MS)
+
     return () => window.clearInterval(tick)
   }, [range, refresh])
 
   useEffect(
     () => () => {
-      if (debounceRef.current) window.clearTimeout(debounceRef.current)
+      if (debounceRef.current) {
+        window.clearTimeout(debounceRef.current)
+      }
     },
     [],
   )
 
   const scheduleRefresh = useCallback(() => {
-    if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    debounceRef.current = window.setTimeout(() => refresh(range), REALTIME_DEBOUNCE_MS)
+    if (debounceRef.current) {
+      window.clearTimeout(debounceRef.current)
+    }
+
+    debounceRef.current = window.setTimeout(
+      () => refresh(range),
+      REALTIME_DEBOUNCE_MS,
+    )
   }, [range, refresh])
 
   useRealtime({
@@ -115,7 +175,10 @@ function DashboardPageInner() {
       const params = new URLSearchParams(searchParams.toString())
       params.set('range', String(next))
       setFailed(false)
-      router.replace(`/dashboard?${params.toString()}`, { scroll: false })
+
+      router.replace(`/dashboard?${params.toString()}`, {
+        scroll: false,
+      })
     },
     [router, searchParams],
   )
@@ -125,7 +188,12 @@ function DashboardPageInner() {
   const onlineCount = useMemo(
     () =>
       (overview?.replies.team ?? []).filter(
-        (m) => derivePresence(m.presence ?? undefined, m.lastSeenAt, now) === 'online',
+        (m) =>
+          derivePresence(
+            m.presence ?? undefined,
+            m.lastSeenAt,
+            now,
+          ) === 'online',
       ).length,
     [overview, now],
   )
@@ -133,8 +201,15 @@ function DashboardPageInner() {
   if (failed && !data) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
-        <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
-        <Button variant="outline" size="sm" onClick={() => refresh(range)}>
+        <p className="text-sm text-muted-foreground">
+          {t('loadFailed')}
+        </p>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refresh(range)}
+        >
           {t('retry')}
         </Button>
       </div>
@@ -144,19 +219,34 @@ function DashboardPageInner() {
   return (
     <div className="space-y-4">
       <OverviewHeader
-        data={data}
-        now={now}
-        name={profile?.full_name ?? null}
-        range={range}
-        onRangeChange={handleRangeChange}
-      />
+  data={data}
+  now={now}
+  name={profile?.full_name ?? null}
+  range={range}
+  onRangeChange={handleRangeChange}
+  mode={channelMode}
+/>
 
-      {data && needsSetup(data.setup) ? (
-        <SetupChecklist setup={data.setup} />
+      {!channelModeLoaded ? null : data &&
+        (
+          needsSetup(data.setup, channelMode)
+        ) ? (
+        <SetupChecklist
+          setup={data.setup}
+          mode={channelMode}
+        />
       ) : (
         <>
-          <AttentionRow data={data} now={now} onlineCount={onlineCount} />
-          <KpiRow data={data} currency={defaultCurrency} />
+          <AttentionRow
+            data={data}
+            now={now}
+            onlineCount={onlineCount}
+          />
+
+          <KpiRow
+            data={data}
+            currency={defaultCurrency}
+          />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <MessageVolumeCard data={data} />
@@ -164,14 +254,22 @@ function DashboardPageInner() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            <PipelineCard data={data} currency={defaultCurrency} />
+            <PipelineCard
+              data={data}
+              currency={defaultCurrency}
+            />
+
             <TeamCard data={data} now={now} />
+
             <div className="lg:col-span-2 2xl:col-span-1">
               <CampaignsCard data={data} />
             </div>
           </div>
 
-          <ActivityFeed items={activity} loading={activityLoading} />
+          <ActivityFeed
+            items={activity}
+            loading={activityLoading}
+          />
         </>
       )}
     </div>
