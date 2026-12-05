@@ -124,6 +124,7 @@
         "contextWaiting": "{count, plural, =1 {1 cliente aguarda resposta há {wait}.} other {# clientes aguardam resposta; o maior tempo de espera é de {wait}.}}",
         "contextClear": "Ninguém está aguardando resposta agora.",
         "contextSetup": "Conclua a configuração para começar a receber mensagens do WhatsApp aqui.",
+        "contextManual": "Gerencie seus contatos e inicie conversas com clientes diretamente pelo WhatsApp.",
         "rangeLabel": "Período",
         "range": {
           "1": "Hoje",
