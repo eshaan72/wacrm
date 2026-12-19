@@ -5,7 +5,7 @@ import {signIn,logout,inbox,thread,save} from './api'
 import {pending,encode,eventFor,day} from './workflow.mjs'
 
 function openAccountPage(path){
-  const url='https://crm.fashionbayhyd.com/'+path
+  const url='https://wacrm-gamma-amber.vercel.app/'+path
   Linking.openURL(url).catch(()=>Alert.alert('Could not open browser','Open '+url+' in your browser.'))
 }
 
