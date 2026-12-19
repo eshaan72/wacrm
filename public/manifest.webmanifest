@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Fashion Bay CRM",
+  "short_name": "Fashion Bay",
+  "description": "Staff inbox, customer enquiries and follow-ups",
+  "start_url": "/inbox",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/fb-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/fb-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

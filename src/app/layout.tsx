@@ -29,15 +29,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const metadata: Metadata = {
+  applicationName: "Fashion Bay CRM",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Fashion Bay", statusBarStyle: "default" },
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "Fashion Bay CRM",
+    template: "%s — Fashion Bay CRM",
   },
   robots: {
     index: false,
     follow: false,
   },
   icons: {
+    apple: "/fb-180.png",
     icon: [{ url: "/icon" }],
   },
   formatDetection: {
