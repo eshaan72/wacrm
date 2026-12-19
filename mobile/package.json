@@ -5,12 +5,14 @@
   "main": "index.js",
   "scripts": {
     "start": "expo start",
-    "test": "node --test workflow.test.mjs"
+    "test": "node --test workflow.test.mjs",
+    "eas-build-pre-install": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
   },
   "dependencies": {
     "expo": "~56.0.0",
     "react": "19.2.3",
     "react-native": "0.85.3",
     "react-native-safe-area-context": "~5.7.0"
-  }
+  },
+  "packageManager": "npm@10.9.9"
 }
