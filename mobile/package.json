@@ -1,0 +1,16 @@
+{
+  "name": "fashion-bay-staff",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "test": "node --test workflow.test.mjs"
+  },
+  "dependencies": {
+    "expo": "~56.0.0",
+    "react": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0"
+  }
+}

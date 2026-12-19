@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Fashion Bay CRM",
+    "slug": "fashion-bay-staff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.fashionbayhyd.crm",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.fashionbayhyd.crm",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    }
+  }
+}
