@@ -4,6 +4,11 @@ import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context'
 import {signIn,logout,inbox,thread,save} from './api'
 import {pending,encode,eventFor,day} from './workflow.mjs'
 
+function openAccountPage(path){
+  const url='https://crm.fashionbayhyd.com/'+path
+  Linking.openURL(url).catch(()=>Alert.alert('Could not open browser','Open '+url+' in your browser.'))
+}
+
 const title=r=>r.contact?.name||r.contact?.phone||'Customer'
 const stamp=t=>t?new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''
 function Button({label,onPress,active=false,disabled=false}){
@@ -43,7 +48,12 @@ function Workspace(){
     <TextInput style={s.input} placeholder="Password" secureTextEntry autoComplete="current-password" value={password} onChangeText={P}/>
     <Button active label="Sign in" disabled={busy||!email.trim()||!password} onPress={()=>run(async()=>{
       const staff=await signIn(email,password); P(''); M(staff); D(await inbox(staff))
-    })}/>{banner}</ScrollView>
+    })}/>
+    {banner}
+    <Button label="Create Account" disabled={busy} onPress={()=>openAccountPage('signup')}/>
+    <Button label="Forgot Password?" disabled={busy} onPress={()=>openAccountPage('forgot-password')}/>
+    <Text style={s.muted}>Both forms open in your browser. New accounts need Fashion Bay staff access before signing in here.</Text>
+  </ScrollView>
   const due=r=>tasks.get(r.id)?.dueOn
   const rows=data.rows.filter(r=>(filter==='All'||(filter==='Mine'?r.assigned_agent_id===me.user_id:due(r)&&due(r)<=day()))&&
     [title(r),r.contact?.phone,r.last_message_text].some(v=>v?.toLowerCase().includes(q.trim().toLowerCase())))
