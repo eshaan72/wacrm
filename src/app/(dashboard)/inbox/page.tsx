@@ -12,6 +12,7 @@ import type { Conversation, Message, Contact, ConversationStatus } from "@/types
 import { useRealtime } from "@/hooks/use-realtime";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
+import { TodayFollowups } from "@/components/inbox/enquiry-workflow";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { toast } from "sonner";
@@ -613,6 +614,9 @@ function InboxPageInner() {
         </div>
       )}
 
+      <div className="flex shrink-0 justify-end border-b px-3 py-2">
+        <TodayFollowups />
+      </div>
       <div className="flex flex-1 overflow-hidden">
         {/* Left panel: Conversation list.
             Hidden on mobile when a conversation is selected so the

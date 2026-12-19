@@ -3,6 +3,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { EnquiryWorkflow } from "@/components/inbox/enquiry-workflow";
 import { usePresence } from "@/hooks/use-presence";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { presenceLabel } from "@/lib/presence";
@@ -197,7 +198,7 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user } = useAuth();
+  const { user, canSendMessages: canEditEnquiry } = useAuth();
   const { getPresence, getRow, now } = usePresence();
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1196,6 +1197,16 @@ export function MessageThread({
           </DropdownMenu>
         </div>
       </div>
+
+      <EnquiryWorkflow
+        key={conversation.id}
+        conversationId={conversation.id}
+        contactId={contact.id}
+        canEdit={canEditEnquiry}
+        canClaim={canEditEnquiry && !assignedAgentId && conversation.status !== "closed"}
+        onClaim={(id) => onAssignChange(conversation.id, id)}
+        onConflict={() => onRefresh?.()}
+      />
 
       {/* Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
